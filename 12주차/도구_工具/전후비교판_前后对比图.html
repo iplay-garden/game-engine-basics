@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>전 · 후 비교판 만들기 — 게임엔진기초 12주차</title>
+<style>
+  :root { --ink:#1E242B; --ink2:#4A5562; --line:#D8DDE3; --bg:#F5F6F8; --or:#E8742A; --ok:#2E8B57; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Pretendard","Noto Sans KR","Noto Sans SC","Malgun Gothic",sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--ink); color:#fff; padding:14px 22px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; font-weight:700; }
+  header .sub { font-size:13px; opacity:.8; }
+  header .lang { margin-left:auto; display:flex; gap:6px; }
+  header .lang button { background:transparent; color:#fff; border:1px solid #fff6; border-radius:6px; padding:4px 10px; cursor:pointer; font:inherit; font-size:13px; }
+  header .lang button.on { background:#fff; color:var(--ink); }
+  main { max-width:1200px; margin:0 auto; padding:18px 22px 40px; }
+  .step { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:14px; }
+  .step h2 { font-size:15px; margin:0 0 10px; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; }
+  label.f { display:flex; flex-direction:column; font-size:13px; color:var(--ink2); gap:4px; flex:1; min-width:220px; }
+  input[type=text] { font:inherit; font-size:14px; padding:7px 9px; border:1px solid var(--line); border-radius:6px; }
+  .grid { display:grid; grid-template-columns: 70px 1fr 1fr 1fr; gap:10px; align-items:center; }
+  .grid .hd { font-weight:700; font-size:13px; text-align:center; color:var(--ink2); }
+  .grid .rl { font-weight:700; font-size:14px; }
+  .slot { aspect-ratio:16/9; border:2px dashed #B9C1CA; border-radius:8px; background:#EEF1F4 center/contain no-repeat; display:flex; align-items:center; justify-content:center; text-align:center; font-size:12px; color:#7A8590; cursor:pointer; position:relative; padding:6px; }
+  .slot.has { border-style:solid; border-color:#9AA5B1; background-color:#222; color:transparent; }
+  .slot.drag { border-color:var(--or); background-color:#FFF1E6; }
+  .slot .x { position:absolute; top:4px; right:4px; background:#000a; color:#fff; border:0; border-radius:4px; font-size:11px; padding:2px 6px; cursor:pointer; display:none; }
+  .slot.has .x { display:block; }
+  .btns { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .btn { background:var(--or); color:#fff; border:0; border-radius:8px; padding:9px 16px; font:inherit; font-size:14px; font-weight:700; cursor:pointer; }
+  .btn.gray { background:#6B7682; }
+  .msg { font-size:13px; color:var(--ink2); }
+  canvas { width:100%; height:auto; border:1px solid var(--line); border-radius:8px; background:#fff; margin-top:10px; }
+  .tip { font-size:12.5px; color:var(--ink2); line-height:1.6; margin:6px 0 0; padding-left:18px; }
+  footer { font-size:12px; color:#7A8590; text-align:center; padding:10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 data-ko="전 · 후 비교판 만들기" data-zh="前 · 后对比图制作"></h1>
+  <span class="sub" data-ko="12주차 과제 3번 — 타이틀 · HUD · 결과의 전 · 후 6장을 한 장으로" data-zh="第 12 周作业第 3 项 — 把标题 · HUD · 结果的前 · 后 6 张拼成一张"></span>
+  <div class="lang"><button id="bko" class="on">한국어</button><button id="bzh">简体中文</button></div>
+</header>
+<main>
+  <div class="step">
+    <h2 data-ko="① 이름 적기 (선택)" data-zh="① 填写名字（选填）"></h2>
+    <div class="row">
+      <label class="f"><span data-ko="게임 이름" data-zh="游戏名"></span><input type="text" id="game" maxlength="40"></label>
+      <label class="f"><span data-ko="학번 · 이름" data-zh="学号 · 姓名"></span><input type="text" id="who" maxlength="40"></label>
+    </div>
+  </div>
+
+  <div class="step">
+    <h2 data-ko="② 스크린샷 6장 넣기 — 칸을 클릭 · 그림 파일을 끌어 놓기 · Ctrl + V" data-zh="② 放入 6 张截图 — 点击格子 · 拖入图片文件 · Ctrl + V"></h2>
+    <div class="grid" id="grid">
+      <div></div><div class="hd" data-ko="타이틀" data-zh="标题"></div><div class="hd" data-ko="플레이 중 (HUD)" data-zh="游戏中（HUD）"></div><div class="hd" data-ko="결과" data-zh="结果"></div>
+    </div>
+    <ul class="tip">
+      <li data-ko="11주차 ShotKey(P 키)로 찍은 그림은 프로젝트 폴더(Assets 폴더 옆)의 Screenshots 폴더에 있습니다." data-zh="用第 11 周 ShotKey（P 键）截的图在项目文件夹（Assets 文件夹旁边）的 Screenshots 文件夹里。"></li>
+      <li data-ko="Win + Shift + S 로 찍었다면 이 페이지에서 바로 Ctrl + V — 빈칸에 차례로 들어갑니다 (전: 타이틀 → HUD → 결과, 그다음 후). 잘못 들어가면 칸의 '지우기'." data-zh="如果用 Win + Shift + S 截图，在这个页面直接按 Ctrl + V — 按顺序放进空格（之前：标题 → HUD → 结果，然后是之后）。放错了就点格子上的“删除”。"></li>
+      <li data-ko="같은 화면은 같은 세로줄에 — 위가 전, 아래가 후입니다. 위아래로 맞대어 봐야 차이가 보입니다." data-zh="同一个画面放在同一列 — 上面是之前，下面是之后。上下对照才能看出差别。"></li>
+      <li data-ko="그림은 이 PC 안에서만 처리됩니다. 인터넷에 올라가지 않습니다." data-zh="图片只在这台电脑里处理，不会上传到网上。"></li>
+    </ul>
+  </div>
+
+  <div class="step">
+    <h2 data-ko="③ 저장 → 노트 3번에 이 한 장을 붙여도 됩니다 (6칸에 따로 붙여도 됩니다)" data-zh="③ 保存 → 可以把这一张贴到笔记第 3 项（分别贴进 6 个格子也可以）"></h2>
+    <div class="btns">
+      <button class="btn" id="save" data-ko="PNG로 저장" data-zh="保存为 PNG"></button>
+      <button class="btn gray" id="clear" data-ko="모두 지우기" data-zh="全部清除"></button>
+      <span class="msg" id="msg"></span>
+    </div>
+    <canvas id="cv" width="1920" height="1720"></canvas>
+  </div>
+</main>
+<footer data-ko="게임엔진기초 12주차 · 동명대학교 게임그래픽학과 · 이 파일 하나만 있으면 인터넷 없이 브라우저에서 열립니다" data-zh="游戏引擎基础 第 12 周 · 东明大学 游戏美术系 · 只要这一个文件，不用联网也能在浏览器里打开"></footer>
+
+<script>
+(function () {
+  const ROWS = [{ ko: "전", zh: "之前" }, { ko: "후", zh: "之后" }];
+  const COLS = [
+    { ko: "타이틀", zh: "标题" },
+    { ko: "플레이 중 (HUD)", zh: "游戏中（HUD）" },
+    { ko: "결과", zh: "结果" },
+  ];
+  const T = {
+    empty: { ko: "클릭해서 고르기\n또는 끌어 놓기", zh: "点击选择\n或拖进来" },
+    del: { ko: "지우기", zh: "删除" },
+    title: { ko: "세 화면 전 · 후 비교", zh: "三个画面 前 · 后对比" },
+    noImg: { ko: "(그림 없음)", zh: "（没有图片）" },
+    saved: { ko: "저장했습니다. 다운로드 폴더를 확인하세요.", zh: "已保存。请看下载文件夹。" },
+    missing: { ko: "빈 칸이 있습니다: ", zh: "有空格子：" },
+    bad: { ko: "그림 파일(PNG · JPG)만 넣을 수 있습니다.", zh: "只能放图片文件（PNG · JPG）。" },
+  };
+  let lang = "ko";
+  const imgs = [[null, null, null], [null, null, null]];
+  const grid = document.getElementById("grid");
+  const slots = [];
+
+  ROWS.forEach((r, ri) => {
+    const rl = document.createElement("div"); rl.className = "rl"; rl.dataset.ko = r.ko; rl.dataset.zh = r.zh; grid.appendChild(rl);
+    COLS.forEach((c, ci) => {
+      const s = document.createElement("div"); s.className = "slot"; s.tabIndex = 0;
+      const x = document.createElement("button"); x.className = "x"; x.type = "button";
+      x.addEventListener("click", (e) => { e.stopPropagation(); setImg(ri, ci, null); });
+      const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.style.display = "none";
+      inp.addEventListener("change", () => { if (inp.files[0]) load(ri, ci, inp.files[0]); inp.value = ""; });
+      s.addEventListener("click", () => inp.click());
+      s.addEventListener("dragover", (e) => { e.preventDefault(); s.classList.add("drag"); });
+      s.addEventListener("dragleave", () => s.classList.remove("drag"));
+      s.addEventListener("drop", (e) => { e.preventDefault(); s.classList.remove("drag"); const f = e.dataTransfer.files[0]; if (f) load(ri, ci, f); });
+      s.appendChild(x); s.appendChild(inp); grid.appendChild(s); slots.push({ s, x, ri, ci });
+    });
+  });
+
+  document.addEventListener("paste", (e) => {
+    const items = [...(e.clipboardData ? e.clipboardData.items : [])].filter((it) => it.type.startsWith("image/"));
+    if (!items.length) return;
+    e.preventDefault();
+    let at = null;
+    {
+      for (let r = 0; r < ROWS.length && !at; r++) for (let c = 0; c < COLS.length && !at; c++) if (!imgs[r][c]) at = [r, c];
+    }
+    if (at) load(at[0], at[1], items[0].getAsFile());
+  });
+  function load(ri, ci, file) {
+    if (!/^image\//.test(file.type)) { msg(T.bad[lang]); return; }
+    const url = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => setImg(ri, ci, { im, url });
+    im.onerror = () => msg(T.bad[lang]);
+    im.src = url;
+  }
+  function setImg(ri, ci, v) {
+    const old = imgs[ri][ci]; if (old && old.url) URL.revokeObjectURL(old.url);
+    imgs[ri][ci] = v; refreshSlots(); draw();
+  }
+  function refreshSlots() {
+    slots.forEach(({ s, x, ri, ci }) => {
+      const v = imgs[ri][ci];
+      s.classList.toggle("has", !!v);
+      s.style.backgroundImage = v ? "url(" + v.url + ")" : "";
+      s.childNodes.forEach((n) => { if (n.nodeType === 3) n.remove(); });
+      if (!v) s.insertBefore(document.createTextNode(T.empty[lang]), x);
+      s.style.whiteSpace = "pre-line";
+      x.textContent = T.del[lang];
+    });
+  }
+  function msg(t) { document.getElementById("msg").textContent = t; }
+
+  const cv = document.getElementById("cv"), g = cv.getContext("2d");
+  const FONT = '"Pretendard","Noto Sans KR","Noto Sans SC","Malgun Gothic",sans-serif';
+  function draw() {
+    const W = 1920, M = 40, LW = 110, GAP = 20, HEAD = 150, COLH = 50;
+    const cw = (W - M * 2 - LW - GAP * 2) / 3, ch = Math.round(cw * 9 / 16), RG = 30;
+    const H = HEAD + COLH + ROWS.length * ch + (ROWS.length - 1) * RG + M;
+    cv.height = H;
+    g.fillStyle = "#FFFFFF"; g.fillRect(0, 0, W, H);
+    g.fillStyle = "#1E242B"; g.fillRect(0, 0, W, 110);
+    g.fillStyle = "#FFFFFF"; g.font = "700 44px " + FONT; g.textBaseline = "middle";
+    const game = document.getElementById("game").value.trim();
+    g.fillText(T.title[lang] + (game ? " — " + game : ""), M, 56);
+    const who = document.getElementById("who").value.trim();
+    g.font = "500 28px " + FONT; g.textAlign = "right"; g.fillStyle = "#C9D1DA";
+    g.fillText(who || (lang === "ko" ? "게임엔진기초 12주차" : "游戏引擎基础 第 12 周"), W - M, 56);
+    g.textAlign = "center"; g.fillStyle = "#4A5562"; g.font = "700 30px " + FONT;
+    COLS.forEach((c, ci) => g.fillText(c[lang], M + LW + ci * (cw + GAP) + cw / 2, HEAD + COLH / 2 - 8));
+    ROWS.forEach((r, ri) => {
+      const y = HEAD + COLH + ri * (ch + RG);
+      g.textAlign = "left"; g.fillStyle = ri === 0 ? "#6B7682" : "#E8742A"; g.font = "700 34px " + FONT;
+      wrap(r[lang], M, y + ch / 2, LW - 16, 36);
+      COLS.forEach((c, ci) => {
+        const x = M + LW + ci * (cw + GAP), v = imgs[ri][ci];
+        g.fillStyle = v ? "#111418" : "#EEF1F4"; g.fillRect(x, y, cw, ch);
+        if (v) {
+          const s = Math.min(cw / v.im.width, ch / v.im.height), w = v.im.width * s, h = v.im.height * s;
+          g.drawImage(v.im, x + (cw - w) / 2, y + (ch - h) / 2, w, h);
+        } else {
+          g.fillStyle = "#9AA5B1"; g.font = "500 26px " + FONT; g.textAlign = "center"; g.fillText(T.noImg[lang], x + cw / 2, y + ch / 2);
+        }
+        g.strokeStyle = ri === 0 ? "#9AA5B1" : "#E8742A"; g.lineWidth = 6; g.strokeRect(x - 3, y - 3, cw + 6, ch + 6);
+      });
+    });
+    g.textAlign = "left";
+  }
+  function wrap(text, x, cy, maxW, lh) {
+    const words = text.split(" "), lines = []; let cur = "";
+    words.forEach((w) => { const t = cur ? cur + " " + w : w; if (g.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; });
+    lines.push(cur);
+    const y0 = cy - ((lines.length - 1) * lh) / 2;
+    lines.forEach((l, i) => g.fillText(l, x, y0 + i * lh));
+  }
+
+  document.getElementById("save").addEventListener("click", () => {
+    const miss = [];
+    ROWS.forEach((r, ri) => COLS.forEach((c, ci) => { if (!imgs[ri][ci]) miss.push(c[lang] + " " + r[lang]); }));
+    draw();
+    const a = document.createElement("a");
+    const game = document.getElementById("game").value.trim().replace(/[\\/:*?"<>|]/g, "");
+    a.download = (lang === "ko" ? "12주차_전후비교" : "第12周_前后对比") + (game ? "_" + game : "") + ".png";
+    try { a.href = cv.toDataURL("image/png"); a.click(); msg((miss.length ? T.missing[lang] + miss.join(", ") + " · " : "") + T.saved[lang]); }
+    catch (e) { msg(String(e)); }
+  });
+  document.getElementById("clear").addEventListener("click", () => {
+    for (let r = 0; r < ROWS.length; r++) for (let c = 0; c < COLS.length; c++) { const v = imgs[r][c]; if (v && v.url) URL.revokeObjectURL(v.url); imgs[r][c] = null; }
+    refreshSlots(); draw(); msg("");
+  });
+  ["game", "who"].forEach((id) => document.getElementById(id).addEventListener("input", draw));
+
+  function setLang(l) {
+    lang = l; document.documentElement.lang = l === "ko" ? "ko" : "zh-CN";
+    document.getElementById("bko").classList.toggle("on", l === "ko");
+    document.getElementById("bzh").classList.toggle("on", l === "zh");
+    document.querySelectorAll("[data-ko]").forEach((el) => { el.textContent = el.dataset[l]; });
+    document.title = (l === "ko" ? "전 · 후 비교판 만들기 — 게임엔진기초 12주차" : "前 · 后对比图制作 — 游戏引擎基础 第 12 周");
+    document.getElementById("game").placeholder = l === "ko" ? "예: 로보 코인" : "例：机器人金币";
+    document.getElementById("who").placeholder = l === "ko" ? "예: 20261234 홍길동" : "例：20261234 张三";
+    refreshSlots(); draw();
+  }
+  document.getElementById("bko").addEventListener("click", () => setLang("ko"));
+  document.getElementById("bzh").addEventListener("click", () => setLang("zh"));
+  setLang("ko");
+})();
+</script>
+</body>
+</html>
