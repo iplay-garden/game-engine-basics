@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UI 색 · 글자 점검 도구 — 게임엔진기초 12주차</title>
+<style>
+  :root { --ink:#1E242B; --ink2:#3A434D; --mute:#5F6B78; --line:#D9DEE4; --card:#F3F5F7; --orange:#E07A2E; --orangeT:#FDF0E4; --green:#23905A; --red:#D04444; --yellow:#D9A21B; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Noto Sans KR","Malgun Gothic","Microsoft YaHei",sans-serif; color:var(--ink2); background:#fff; }
+  header { padding:14px 22px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  header h1 { font-size:19px; margin:0; color:var(--ink); }
+  header .tag { background:var(--orange); color:#fff; border-radius:20px; padding:3px 12px; font-size:12px; font-weight:700; }
+  header .sp { flex:1; }
+  button, select, input[type=text] { font:inherit; }
+  .btn { border:1px solid var(--line); background:#fff; border-radius:8px; padding:6px 12px; cursor:pointer; font-size:13px; }
+  .btn.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  main { display:grid; grid-template-columns: minmax(0,1fr) 360px; gap:20px; padding:18px 22px; }
+  @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+  .stage { background:var(--card); border-radius:12px; padding:12px; }
+  canvas#view { width:100%; aspect-ratio:16/9; display:block; border-radius:8px; background:#2A3038; }
+  .drop { margin-top:10px; border:2px dashed var(--line); border-radius:10px; padding:14px; text-align:center; color:var(--mute); font-size:13px; cursor:pointer; }
+  .drop.hover { border-color:var(--orange); background:var(--orangeT); }
+  .panel { background:var(--card); border-radius:12px; padding:14px 16px; margin-bottom:14px; }
+  .panel h2 { font-size:14px; margin:0 0 10px; color:var(--ink); }
+  .row { display:flex; align-items:center; gap:8px; margin:7px 0; font-size:13px; }
+  .row label { width:92px; color:var(--mute); flex:none; }
+  .row input[type=range] { flex:1; }
+  .row input[type=text] { flex:1; border:1px solid var(--line); border-radius:6px; padding:5px 8px; }
+  .row input[type=color] { width:40px; height:28px; border:none; padding:0; background:none; }
+  .sw { display:flex; gap:6px; flex-wrap:wrap; }
+  .sw div { width:58px; border-radius:8px; overflow:hidden; border:1px solid var(--line); cursor:pointer; font-size:10.5px; text-align:center; background:#fff; }
+  .sw div span { display:block; height:34px; }
+  .sw div b { display:block; padding:3px 0; font-weight:600; font-family:Consolas,monospace; }
+  .verdict { border-radius:10px; padding:10px 12px; font-size:13px; line-height:1.5; }
+  .ok { background:#E5F4EC; color:#17643F; } .mid { background:#FBF3DC; color:#7A5A06; } .bad { background:#FCEAEA; color:#9E2B2B; }
+  .hint { font-size:11.5px; color:var(--mute); line-height:1.5; }
+  .copied { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff; padding:8px 16px; border-radius:20px; font-size:13px; opacity:0; transition:opacity .2s; pointer-events:none; }
+  footer { padding:10px 22px 20px; font-size:11.5px; color:var(--mute); }
+</style>
+</head>
+<body>
+<header>
+  <span class="tag">12주차 · 第12周</span>
+  <h1 data-ko="UI 색 · 글자 점검 도구" data-zh="UI 颜色 · 文字检查工具">UI 색 · 글자 점검 도구</h1>
+  <span class="sp"></span>
+  <button class="btn on" id="lk">한국어</button><button class="btn" id="lz">简体中文</button>
+  <button class="btn" id="save" data-ko="PNG로 저장" data-zh="保存为 PNG">PNG로 저장</button>
+</header>
+<main>
+  <section class="stage">
+    <canvas id="view" width="1600" height="900"></canvas>
+    <div class="drop" id="drop" data-ko="여기에 그림을 끌어 놓거나 클릭해서 고르세요 — 키 비주얼 · AI 타이틀 배경 · 게임 스크린샷 (인터넷 없이 내 PC 안에서만 처리됩니다)" data-zh="把图片拖到这里或点击选择 — 主视觉 · AI 标题背景 · 游戏截图（不联网，只在自己电脑里处理）">여기에 그림을 끌어 놓거나 클릭해서 고르세요</div>
+    <input type="file" id="file" accept="image/*" hidden>
+    <p class="hint" data-ko="이 화면은 미리보기입니다. 마음에 드는 값(색 코드 · 테두리 두께)을 노트에 적고 Unity에 같은 값을 넣으세요. 화면 비율은 Game 뷰와 같은 16:9입니다." data-zh="这里只是预览。把满意的数值（色号 · 描边粗细）记到笔记里，再在 Unity 里填同样的值。画面比例和 Game 视图一样是 16:9。">이 화면은 미리보기입니다.</p>
+  </section>
+  <aside>
+    <div class="panel">
+      <h2 data-ko="① 그림에서 뽑은 색 (클릭 = 복사)" data-zh="① 从图片提取的颜色（点击 = 复制）">① 그림에서 뽑은 색</h2>
+      <div class="sw" id="sw"></div>
+      <p class="hint" data-ko="많이 쓰인 색부터 5개. 글자 · 버튼 · 테두리 색을 이 안에서 고르면 화면이 한 게임처럼 보입니다." data-zh="按使用多少排列的 5 种颜色。文字 · 按钮 · 描边颜色从这里面选，画面看起来就像同一款游戏。"></p>
+    </div>
+    <div class="panel">
+      <h2 data-ko="② 제목 글자" data-zh="② 标题文字">② 제목 글자</h2>
+      <div class="row"><label data-ko="글자" data-zh="文字">글자</label><input type="text" id="txt" value="로보 코인"></div>
+      <div class="row"><label data-ko="폰트" data-zh="字体">폰트</label><select id="font" style="flex:1"></select></div>
+      <div class="row"><label data-ko="내 폰트 파일" data-zh="我的字体文件">내 폰트 파일</label><input type="file" id="fontfile" accept=".ttf,.otf,.woff,.woff2" style="flex:1;font-size:12px"></div>
+      <div class="row"><label data-ko="크기" data-zh="大小">크기</label><input type="range" id="size" min="40" max="260" value="160"></div>
+      <div class="row"><label data-ko="자리" data-zh="位置">자리</label>
+        <select id="pos" style="flex:1">
+          <option value="top" data-ko="가운데 위" data-zh="中间偏上">가운데 위</option>
+          <option value="left" data-ko="왼쪽" data-zh="左边">왼쪽</option>
+          <option value="center" data-ko="한가운데" data-zh="正中间">한가운데</option>
+        </select></div>
+      <div class="row"><label data-ko="글자 색" data-zh="文字颜色">글자 색</label><input type="color" id="fill" value="#ffffff"><span id="fillhex" class="hint"></span></div>
+      <div class="row"><label data-ko="테두리 색" data-zh="描边颜色">테두리 색</label><input type="color" id="line" value="#4a2e5e"></div>
+      <div class="row"><label data-ko="테두리 두께" data-zh="描边粗细">테두리 두께</label><input type="range" id="lw" min="0" max="30" value="12"><span id="lwv" class="hint"></span></div>
+      <div class="row"><label data-ko="그림자" data-zh="阴影">그림자</label><input type="checkbox" id="shadow" checked></div>
+      <div class="row"><label data-ko="반투명 띠" data-zh="半透明底条">반투명 띠</label><input type="range" id="band" min="0" max="90" value="0"><span id="bandv" class="hint"></span></div>
+      <div class="row"><label data-ko="버튼 미리보기" data-zh="按钮预览">버튼 미리보기</label><input type="checkbox" id="btnon" checked><input type="color" id="btncol" value="#e07a2e"></div>
+    </div>
+    <div class="panel">
+      <h2 data-ko="③ 읽히는지 검사" data-zh="③ 检查是否易读">③ 읽히는지 검사</h2>
+      <div id="verdict" class="verdict"></div>
+      <p class="hint" data-ko="글자 색과 '글자 뒤 그림'의 밝기 차이(명도 대비)를 잽니다. 테두리가 있으면 테두리 색과도 비교합니다. 4.5 이상 = 작은 글자도 잘 읽힘 · 3 이상 = 큰 제목은 괜찮음 · 3 미만 = 테두리 · 그림자 · 띠를 더하세요." data-zh="测量文字颜色和“文字后面图片”的亮度差（明度对比）。有描边时也和描边颜色比较。4.5 以上 = 小字也容易读 · 3 以上 = 大标题可以 · 不到 3 = 请加描边 · 阴影 · 底条。"></p>
+    </div>
+  </aside>
+</main>
+<footer data-ko="게임엔진기초 12주차 · 동명대학교 게임그래픽학과 · 이 파일 하나만 있으면 인터넷 없이 브라우저에서 열립니다. Unity의 TextMeshPro 테두리(Outline Thickness)와 숫자 단위는 다릅니다 — 모양을 보고 비슷하게 맞추세요." data-zh="游戏引擎基础 第 12 周 · 东明大学游戏美术系 · 只要这一个文件，不联网也能用浏览器打开。和 Unity TextMeshPro 的描边（Outline Thickness）数值单位不同 — 请看效果大致对上。"></footer>
+<div class="copied" id="copied"></div>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const cv = $("view"), ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  let lang = "ko", img = null, palette = [], customFont = null;
+  const FONTS = [
+    ["Noto Sans KR, Malgun Gothic, sans-serif", "기본 고딕 · 默认黑体"],
+    ["'Malgun Gothic', sans-serif", "맑은 고딕 (Windows)"],
+    ["'Microsoft YaHei', sans-serif", "微软雅黑 (Windows)"],
+    ["Impact, 'Arial Black', sans-serif", "Impact"],
+    ["'Comic Sans MS', cursive", "Comic Sans"],
+    ["Georgia, serif", "Georgia"],
+  ];
+  FONTS.forEach(([v, n]) => { const o = document.createElement("option"); o.value = v; o.textContent = n; $("font").appendChild(o); });
+
+  // ---------- 언어
+  function setLang(l) {
+    lang = l;
+    document.documentElement.lang = l === "zh" ? "zh-CN" : "ko";
+    $("lk").classList.toggle("on", l === "ko"); $("lz").classList.toggle("on", l === "zh");
+    document.querySelectorAll("[data-ko]").forEach((el) => { el.textContent = el.getAttribute("data-" + l); });
+    if (l === "zh" && $("txt").value === "로보 코인") $("txt").value = "机器人金币";
+    if (l === "ko" && $("txt").value === "机器人金币") $("txt").value = "로보 코인";
+    draw();
+  }
+  $("lk").onclick = () => setLang("ko"); $("lz").onclick = () => setLang("zh");
+
+  // ---------- 기본 그림 (그림을 넣기 전)
+  function placeholder(c) {
+    const ctx = c || cv.getContext("2d");
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#3B3F8F"); g.addColorStop(0.55, "#C9908F"); g.addColorStop(1, "#E8B07A");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#4E6A2E"; ctx.beginPath(); ctx.moveTo(0, H * 0.78); ctx.lineTo(W * 0.35, H * 0.62); ctx.lineTo(W * 0.7, H * 0.7); ctx.lineTo(W, H * 0.6); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+    ctx.fillStyle = "#2F5A2A";
+    for (let i = 0; i < 7; i++) { const x = 120 + i * 230, y = H * 0.72 - (i % 2) * 30; ctx.beginPath(); ctx.moveTo(x, y - 170); ctx.lineTo(x - 60, y); ctx.lineTo(x + 60, y); ctx.fill(); }
+  }
+  function drawBg() {
+    if (!img) { placeholder(); return; }
+    const s = Math.max(W / img.width, H / img.height);  // 화면을 꽉 채움 (Aspect Ratio Fitter · Envelope Parent 와 같음)
+    const w = img.width * s, h = img.height * s;
+    ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+  }
+
+  // ---------- 색 뽑기 (k-평균 5색)
+  function extract() {
+    const tmp = document.createElement("canvas"); tmp.width = 160; tmp.height = 90;
+    const t = tmp.getContext("2d"); t.drawImage(cv, 0, 0, 160, 90);
+    const d = t.getImageData(0, 0, 160, 90).data, px = [];
+    for (let i = 0; i < d.length; i += 4) px.push([d[i], d[i + 1], d[i + 2]]);
+    let c = [0, 1, 2, 3, 4].map((k) => px[Math.floor((k + 0.5) * px.length / 5)].slice());
+    let lab = new Array(px.length).fill(0);
+    for (let it = 0; it < 20; it++) {
+      for (let i = 0; i < px.length; i++) { let b = 0, bd = 1e9; for (let k = 0; k < 5; k++) { const dd = (px[i][0] - c[k][0]) ** 2 + (px[i][1] - c[k][1]) ** 2 + (px[i][2] - c[k][2]) ** 2; if (dd < bd) { bd = dd; b = k; } } lab[i] = b; }
+      const sum = c.map(() => [0, 0, 0, 0]);
+      for (let i = 0; i < px.length; i++) { const s = sum[lab[i]]; s[0] += px[i][0]; s[1] += px[i][1]; s[2] += px[i][2]; s[3]++; }
+      c = sum.map((s, k) => (s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : c[k]));
+    }
+    const cnt = [0, 0, 0, 0, 0]; lab.forEach((l) => cnt[l]++);
+    palette = c.map((col, k) => ({ hex: hex(col), n: cnt[k] })).sort((a, b) => b.n - a.n);
+    const box = $("sw"); box.innerHTML = "";
+    palette.forEach((p) => {
+      const el = document.createElement("div");
+      el.innerHTML = `<span style="background:${p.hex}"></span><b>${p.hex.toUpperCase()}</b>`;
+      el.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(p.hex.toUpperCase()); toast((lang === "ko" ? "복사: " : "已复制：") + p.hex.toUpperCase()); };
+      box.appendChild(el);
+    });
+  }
+  const hex = (c) => "#" + c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.substr(i, 2), 16));
+  function lum([r, g, b]) { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); }
+  function contrast(a, b) { const la = lum(a), lb = lum(b); return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05); }
+
+  function toast(s) { const t = $("copied"); t.textContent = s; t.style.opacity = 1; clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.opacity = 0), 1200); }
+
+  // ---------- 그리기
+  function layout() {
+    const size = +$("size").value, pos = $("pos").value;
+    if (pos === "left") return { x: 110, y: H * 0.3, align: "left", size };
+    if (pos === "center") return { x: W / 2, y: H * 0.45, align: "center", size };
+    return { x: W / 2, y: H * 0.28, align: "center", size };
+  }
+  function draw() {
+    drawBg();
+    const bgOnly = null;
+    const L = layout(), text = $("txt").value || " ";
+    const family = customFont ? `'${customFont}'` : $("font").value;
+    ctx.font = `700 ${L.size}px ${family}`;
+    ctx.textAlign = L.align; ctx.textBaseline = "middle";
+    const tw = ctx.measureText(text).width;
+    const x0 = L.align === "left" ? L.x : L.x - tw / 2;
+    // 반투명 띠
+    const band = +$("band").value / 100;
+    if (band > 0) { ctx.fillStyle = `rgba(20,14,34,${band})`; ctx.fillRect(0, L.y - L.size * 0.85, W, L.size * 1.7); }
+    // 그림자
+    if ($("shadow").checked) { ctx.save(); ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 12; ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillText(text, L.x, L.y + 4); ctx.restore(); }
+    const lw = +$("lw").value;
+    if (lw > 0) { ctx.lineJoin = "round"; ctx.lineWidth = lw * 2; ctx.strokeStyle = $("line").value; ctx.strokeText(text, L.x, L.y); }
+    ctx.fillStyle = $("fill").value; ctx.fillText(text, L.x, L.y);
+    // 버튼
+    if ($("btnon").checked) {
+      const bx = L.align === "left" ? 110 : W / 2 - 190, by = H * 0.68, bw = 380, bh = 100, col = $("btncol").value;
+      ctx.fillStyle = shadeHex(col, -0.3); round(bx, by + 8, bw, bh, 28); ctx.fill();
+      ctx.fillStyle = col; round(bx, by, bw, bh - 4, 28); ctx.fill();
+      ctx.font = `700 44px ${family}`; ctx.textAlign = "center"; ctx.fillStyle = "#fff";
+      ctx.fillText("START", bx + bw / 2, by + bh / 2 - 2);
+      const cb = contrast([255, 255, 255], rgb(col));
+      ctx.textAlign = L.align;
+      checkButton = cb;
+    } else checkButton = null;
+    $("fillhex").textContent = $("fill").value.toUpperCase();
+    $("lwv").textContent = lw; $("bandv").textContent = $("band").value + "%";
+    void bgOnly; void x0;
+    drawBgOnlyMeasure();
+  }
+  let checkButton = null;
+  function shadeHex(h, k) { return hex(rgb(h).map((v) => (k < 0 ? v * (1 + k) : v + (255 - v) * k))); }
+  function round(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+  function drawBgOnlyMeasure() {
+    const L = layout(), text = $("txt").value || " ";
+    const family = customFont ? `'${customFont}'` : $("font").value;
+    const tmp = document.createElement("canvas"); tmp.width = W; tmp.height = H;
+    const t = tmp.getContext("2d");
+    if (img) { const s = Math.max(W / img.width, H / img.height); t.drawImage(img, (W - img.width * s) / 2, (H - img.height * s) / 2, img.width * s, img.height * s); }
+    else placeholder(t); // 자리표시 그림
+    const band = +$("band").value / 100;
+    if (band > 0) { t.fillStyle = `rgba(20,14,34,${band})`; t.fillRect(0, L.y - L.size * 0.85, W, L.size * 1.7); }
+    t.font = `700 ${L.size}px ${family}`;
+    const tw = t.measureText(text).width, x0 = L.align === "left" ? L.x : L.x - tw / 2;
+    const d = t.getImageData(Math.max(0, Math.floor(x0)), Math.max(0, Math.floor(L.y - L.size / 2)), Math.max(1, Math.floor(Math.min(tw, W - x0))), Math.max(1, Math.floor(L.size))).data;
+    // 밝은 쪽 10%와 어두운 쪽 10%를 따로 봄 (얼룩덜룩한 배경 대비)
+    const ls = []; for (let i = 0; i < d.length; i += 16) ls.push([d[i], d[i + 1], d[i + 2]]);
+    ls.sort((a, b) => lum(a) - lum(b));
+    const worst = (c) => Math.min(contrast(c, ls[Math.floor(ls.length * 0.1)]), contrast(c, ls[Math.floor(ls.length * 0.9)]));
+    const fill = rgb($("fill").value), line = rgb($("line").value), lw = +$("lw").value;
+    const cText = worst(fill), cLine = contrast(fill, line);
+    const best = lw >= 4 ? Math.max(cText, Math.min(cLine, 21)) : cText;
+    const v = $("verdict");
+    let cls, msg;
+    const K = lang === "ko";
+    if (best >= 4.5) { cls = "ok"; msg = K ? "잘 읽힙니다." : "容易读。"; }
+    else if (best >= 3) { cls = "mid"; msg = K ? "큰 제목이면 괜찮습니다. 작은 글자(HUD)라면 테두리를 더 두껍게 하거나 띠를 까세요." : "大标题可以。如果是小字（HUD），请加粗描边或加底条。"; }
+    else { cls = "bad"; msg = K ? "잘 안 읽힙니다. 테두리 색을 글자 색과 반대 밝기로 · 테두리 두께 8 이상 · 반투명 띠를 추가해 보세요." : "不容易读。请把描边颜色设成和文字相反的明暗 · 描边粗细 8 以上 · 或加半透明底条。"; }
+    const lines = [
+      (K ? "글자 ↔ 뒤 그림(가장 불리한 곳): " : "文字 ↔ 背景（最不利处）：") + cText.toFixed(1) + " : 1",
+      (K ? "글자 ↔ 테두리: " : "文字 ↔ 描边：") + (lw >= 4 ? cLine.toFixed(1) + " : 1" : (K ? "테두리 거의 없음" : "几乎没有描边")),
+    ];
+    if (checkButton) lines.push((K ? "버튼 흰 글자 ↔ 버튼 색: " : "按钮白字 ↔ 按钮颜色：") + checkButton.toFixed(1) + " : 1" + (checkButton < 3 ? (K ? " → 버튼 색을 더 진하게" : " → 按钮颜色再深一点") : ""));
+    v.className = "verdict " + cls;
+    v.innerHTML = "<b>" + msg + "</b><br>" + lines.join("<br>");
+  }
+
+  // ---------- 입력
+  function loadFile(f) {
+    if (!f || !f.type.startsWith("image/")) return;
+    const r = new FileReader();
+    r.onload = () => { const im = new Image(); im.onload = () => { img = im; drawBg(); extract(); draw(); }; im.src = r.result; };
+    r.readAsDataURL(f);
+  }
+  const drop = $("drop");
+  drop.onclick = () => $("file").click();
+  $("file").onchange = (e) => loadFile(e.target.files[0]);
+  ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("hover"); }));
+  ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("hover"); }));
+  drop.addEventListener("drop", (e) => loadFile(e.dataTransfer.files[0]));
+  document.addEventListener("paste", (e) => { const it = [...(e.clipboardData || {}).items || []].find((i) => i.type.startsWith("image/")); if (it) loadFile(it.getAsFile()); });
+  $("fontfile").onchange = async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const buf = await f.arrayBuffer(); const name = "MyFont" + Date.now();
+      const ff = new FontFace(name, buf); await ff.load(); document.fonts.add(ff); customFont = name;
+      toast((lang === "ko" ? "폰트 적용: " : "已应用字体：") + f.name); draw();
+    } catch (err) { toast(lang === "ko" ? "이 폰트 파일은 열 수 없습니다" : "无法打开这个字体文件"); }
+  };
+  $("font").onchange = () => { customFont = null; $("fontfile").value = ""; draw(); };
+  ["txt", "size", "pos", "fill", "line", "lw", "shadow", "band", "btnon", "btncol"].forEach((id) => $(id).addEventListener("input", draw));
+  $("save").onclick = () => { const a = document.createElement("a"); a.download = "title_preview.png"; a.href = cv.toDataURL("image/png"); a.click(); };
+
+  placeholder(); extract(); setLang("ko");
+})();
+</script>
+</body>
+</html>
