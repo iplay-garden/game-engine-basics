@@ -16,7 +16,8 @@
 ## 가져오는 법 · 导入方法
 
 1. 필요한 PNG를 `Assets/_Project/Textures/UI` 로 끌어 넣기 · 把 PNG 拖进 `Assets/_Project/Textures/UI`
-2. 그림 선택 → Inspector **Texture Type: Sprite (2D and UI)** → **Apply**
+2. 그림 선택 → Inspector **Texture Type: Sprite (2D and UI)** · **Sprite Mode: Single** → **Apply** · 选中图片 → **Sprite (2D and UI)** · **Sprite Mode: Single** → **Apply**
+   - Unity 6.3에서는 Sprite Mode가 **Multiple** 로 잡힐 수 있습니다. Multiple이면 Sprite가 생기지 않아 Source Image 칸에 안 들어갑니다. 여러 장은 Ctrl로 함께 골라 한 번에 바꾸면 됩니다. · Unity 6.3 里 Sprite Mode 有时是 **Multiple**，这样不会生成 Sprite，放不进 Source Image 栏。多张图可以按 Ctrl 一起选中一次改完。
 3. UI의 **Image → Source Image** 칸에 끌어 놓기 · 拖到 **Image → Source Image** 栏
 
 - **아이콘은 흰색**입니다. Image의 **Color** 를 바꾸면 그 색이 됩니다 (코인 = 노랑 `#FFC84A` 처럼). 图标是**白色**的，改 Image 的 **Color** 就会变成那个颜色。

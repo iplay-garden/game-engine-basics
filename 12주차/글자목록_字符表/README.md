@@ -1,6 +1,6 @@
 # 글자 목록 · 字符表 (TextMeshPro Font Asset Creator용)
 
-**대부분은 이 파일이 필요 없습니다.** 실습 슬라이드의 기본 방법(폰트 우클릭 → Create → TextMeshPro → Font Asset)은 **Dynamic** 방식이라 쓰는 글자가 그때그때 자동으로 들어갑니다.
+**대부분은 이 파일이 필요 없습니다.** 실습 슬라이드의 기본 방법(폰트 우클릭 → Create → TextMeshPro → Font Asset → SDF)은 **Dynamic** 방식이라 쓰는 글자가 그때그때 자동으로 들어갑니다.
 
 이 파일은 **도전 코스**에서 글자를 미리 구워 넣는(Static) 폰트 에셋을 만들 때 씁니다.
 

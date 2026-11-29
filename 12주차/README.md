@@ -41,8 +41,8 @@
 | 실습 | 하는 일 |
 |---|---|
 | 0 · 준비 | Play 씬 복제 → `Play_Light` · Fonts · Textures/UI 폴더 · ShotKey(P)로 타이틀 · HUD · 결과 '전' 사진 3장 |
-| 1 · 타이틀 배경 | AI 질문 양식 ① → 글자 없는 그림 2~3장 중 1장 → **Texture Type: Sprite (2D and UI)** → Apply (AI를 못 쓰면 키 비주얼 · 11주차 스크린샷) |
-| 2 · 폰트 | 2개 고르기(제목용 · 본문용 · 라이선스 확인) → 폰트 우클릭 **Create → TextMeshPro → Font Asset** → 글자의 Font Asset 칸 |
+| 1 · 타이틀 배경 | AI 질문 양식 ① → 글자 없는 그림 2~3장 중 1장 → **Texture Type: Sprite (2D and UI)** · **Sprite Mode: Single** → Apply (AI를 못 쓰면 키 비주얼 · 11주차 스크린샷) |
+| 2 · 폰트 | 2개 고르기(제목용 · 본문용 · 라이선스 확인) → 폰트를 고른 뒤 우클릭 **Create → TextMeshPro → Font Asset → SDF** → 글자의 Font Asset 칸 |
 | 3 · 타이틀 조립 | `TitleBG` Image를 TitlePanel **맨 위 줄**에 · stretch · **Raycast Target 끄기** · (Aspect Ratio Fitter) → 제목 **Material Preset** 으로 테두리 · 그림자 → 버튼 키트 그림 |
 | 4 · HUD | 반투명 상자(`Button_Pill_White` + 어두운 색) + 아이콘 · 앵커 **Alt + Shift** 로 모서리 |
 | 5 · 결과 | ResultPanel 어둡게(A 140) · 가운데 카드 · 같은 폰트 · (선택) TITLE 버튼 → `BackToTitle ()` |
@@ -70,5 +70,13 @@
 
 12주차 노트 페이지를 채워 **PDF**로 제출 — ① 세 화면을 꾸민 한 판 (이기는 판 · 지는 판 모두) ② 타이틀 배경 기록 (만든 방법 · 고른 이유) ③ 세 화면 전 · 후 스크린샷 6장 ④ 폰트 2개(이름 · 받은 곳 · 라이선스) · UI 색 · 점검 메모 + 고친 것 ⑤ AI 사용 기록 2줄 이상
 
-> 슬라이드의 장면 · 화면 그림은 직접 합성한 설명용 그림입니다 (Unity 화면 아님). 폰트 견본은 SIL OFL 무료 폰트로 그렸습니다.
+## 확인한 환경
+
+- **Unity 6.3 LTS (6000.3.11f1)** · URP 3D · 영문 에디터 · uGUI + TextMeshPro
+- 스크립트 8개 + 9주차 GameManager: 컴파일 에러 0 · 경고 0, 한 판 플레이(타이틀 움직임 · 아무 키 시작 · HUD · 결과 · RETRY · TITLE · QUIT) 확인
+- 자주 막히는 곳 두 가지 (실습 슬라이드에 실제 화면으로 넣었습니다)
+  - 그림을 **Sprite (2D and UI)** 로 바꿀 때 **Sprite Mode가 Multiple** 로 잡힐 수 있음 → **Single** 로 바꾸고 Apply. Multiple이면 Source Image 칸에 안 들어갑니다.
+  - Font Asset을 넣었는데도 □ 이고 Console에 `was not found in [… SDF]` 경고 → 그 SDF의 **Source Font File** 이 **None** 인지 확인 → 그 SDF를 지우고 다시 만들기
+
+> 슬라이드 그림 중 '설명용 그림'이라고 적힌 것은 직접 합성한 그림이고, '실제 Unity 6.3 화면'이라고 적힌 것은 위 환경에서 캡처한 화면입니다. 폰트 견본은 SIL OFL 무료 폰트로 그렸습니다.
 > UI 키트 · 스크립트는 이 수업용으로 만든 것이라 자유롭게 쓰고 고쳐도 됩니다. Asset Store 에셋 파일과 라이선스가 허락하지 않는 폰트 파일은 공개 저장소(GitHub 등)에 올리지 마세요.
