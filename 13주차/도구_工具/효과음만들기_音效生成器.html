@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>효과음 만들기 · 音效生成器 — 게임엔진기초 13주차</title>
+<style>
+  :root { --ink:#1E242B; --ink2:#3A434D; --mute:#5F6B78; --line:#D9DEE4; --card:#F3F5F7; --or:#E07A2E; --orT:#FDF0E4; --bl:#2F6FEB; --gr:#23905A; --rd:#D04444; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Noto Sans KR","Noto Sans SC","Malgun Gothic","Microsoft YaHei",sans-serif; color:var(--ink2); background:#fff; }
+  header { background:var(--ink); color:#fff; padding:14px 22px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header h1 { font-size:20px; margin:0; }
+  header .sub { color:#C9CFD6; font-size:13px; }
+  header .lang { margin-left:auto; }
+  button { font:inherit; cursor:pointer; border-radius:8px; border:1px solid var(--line); background:#fff; padding:8px 12px; }
+  button:hover { border-color:var(--or); }
+  button.on { background:var(--or); border-color:var(--or); color:#fff; font-weight:700; }
+  button.big { font-size:16px; padding:10px 18px; font-weight:700; }
+  button.play { background:var(--gr); border-color:var(--gr); color:#fff; }
+  button.save { background:var(--bl); border-color:var(--bl); color:#fff; }
+  main { max-width:1100px; margin:0 auto; padding:18px 22px 40px; display:grid; grid-template-columns: 1fr 330px; gap:20px; }
+  .box { background:var(--card); border-radius:10px; padding:14px 16px; margin-bottom:14px; }
+  .box h2 { font-size:15px; margin:0 0 10px; color:var(--ink); }
+  .row { display:flex; flex-wrap:wrap; gap:8px; }
+  .sl { display:grid; grid-template-columns: 130px 1fr 52px; align-items:center; gap:8px; margin:6px 0; font-size:13px; }
+  .sl input { width:100%; accent-color: var(--or); }
+  .sl .v { text-align:right; font-family:Consolas,monospace; color:var(--mute); }
+  canvas { width:100%; height:120px; background:var(--ink); border-radius:8px; display:block; }
+  .hint { font-size:12px; color:var(--mute); line-height:1.5; }
+  .key { background:var(--orT); border-radius:10px; padding:12px 14px; font-size:13px; line-height:1.6; }
+  .key b { color:var(--or); }
+  ol.hist { list-style:none; padding:0; margin:0; }
+  ol.hist li { display:flex; align-items:center; gap:6px; padding:6px 0; border-bottom:1px solid var(--line); font-size:13px; }
+  ol.hist li span { flex:1; font-family:Consolas,monospace; font-size:12px; }
+  ol.hist button { padding:4px 8px; font-size:12px; }
+  .name { width:100%; padding:8px; border:1px solid var(--line); border-radius:8px; font-family:Consolas,monospace; }
+  @media (max-width:860px){ main { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1 data-ko="효과음 만들기" data-zh="音效生成器">효과음 만들기</h1>
+  <div class="sub" data-ko="게임엔진기초 13주차 · 인터넷 없이 이 PC 안에서만 소리를 만듭니다 · 만든 소리는 내 게임에 자유롭게 사용" data-zh="游戏引擎基础 第 13 周 · 不用联网，只在这台电脑里生成声音 · 生成的声音可自由用于自己的游戏">게임엔진기초 13주차</div>
+  <div class="lang"><button id="lk" class="on">한국어</button> <button id="lz">简体中文</button></div>
+</header>
+<main>
+  <section>
+    <div class="box">
+      <h2 data-ko="① 어떤 순간의 소리인가 (사건)" data-zh="① 什么时刻的声音（事件）">① 사건</h2>
+      <div class="row" id="presets"></div>
+    </div>
+    <div class="box">
+      <h2 data-ko="② 내 게임의 그림과 같은 스타일" data-zh="② 和自己游戏画面一样的风格">② 스타일</h2>
+      <div class="row">
+        <button id="stP" class="on" data-ko="Pixel — 8비트 · 레트로 · 도트" data-zh="Pixel — 8 位 · 复古 · 像素">Pixel</button>
+        <button id="stS" data-ko="Soft — 둥글고 부드러움 · 카툰 · 로우폴리" data-zh="Soft — 圆润柔和 · 卡通 · 低多边形">Soft</button>
+      </div>
+      <p class="hint" data-ko="한 게임 안에서는 스타일을 하나로. 그림은 도트인데 소리만 부드러우면 다른 게임처럼 들립니다." data-zh="一款游戏里只用一种风格。画面是像素风、声音却很柔和，听起来就像另一款游戏。"></p>
+    </div>
+    <div class="box">
+      <h2 data-ko="③ 다듬기" data-zh="③ 微调">③ 다듬기</h2>
+      <div id="sliders"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="big play" id="bPlay">▶ <span data-ko="듣기" data-zh="试听">듣기</span></button>
+        <button class="big" id="bMut">🎲 <span data-ko="살짝 바꾸기" data-zh="稍微变一下">살짝 바꾸기</span></button>
+        <button class="big" id="bReset" data-ko="처음 값" data-zh="初始值">처음 값</button>
+      </div>
+    </div>
+    <canvas id="cv" width="1400" height="240"></canvas>
+    <p class="hint" data-ko="파형: 왼쪽이 시작. 위아래 폭이 클수록 큰 소리. 끝이 빨리 줄어들수록 짧고 단단한 소리입니다." data-zh="波形：左边是开始。上下越宽声音越大。结尾衰减得越快，声音越短越干脆。"></p>
+  </section>
+  <aside>
+    <div class="box">
+      <h2 data-ko="④ 저장 (.wav)" data-zh="④ 保存（.wav）">④ 저장</h2>
+      <input class="name" id="fname" value="SFX_Pixel_Score_01">
+      <div class="row" style="margin-top:8px"><button class="big save" id="bSave">⬇ <span data-ko="WAV로 저장" data-zh="保存为 WAV">WAV로 저장</span></button></div>
+      <p class="hint" data-ko="저장한 파일 → Unity Project 창의 _Project/Audio 로 끌어 넣기. 이름은 영어로." data-zh="保存的文件 → 拖进 Unity Project 窗口的 _Project/Audio。名字用英文。"></p>
+    </div>
+    <div class="box">
+      <h2 data-ko="방금 만든 소리 (최근 8개)" data-zh="刚生成的声音（最近 8 个）">최근</h2>
+      <ol class="hist" id="hist"></ol>
+    </div>
+    <div class="key">
+      <b data-ko="고르는 기준" data-zh="选择标准">고르는 기준</b><br>
+      <span data-ko="· 득점은 짧고 밝게 (0.3초 안팎)<br>· 실패는 낮게 · 내려가게<br>· 성공은 올라가게 · 조금 길게<br>· 자주 나는 소리일수록 짧고 작게<br>· 같은 소리를 2~3개 만들어 FxSound에 넣으면 덜 지루합니다" data-zh="· 得分声短而明亮（0.3 秒左右）<br>· 失败声低沉 · 往下走<br>· 成功声往上走 · 稍长一点<br>· 越常出现的声音越要短 · 越要小声<br>· 同一种声音做 2~3 个放进 FxSound，重复也不容易腻"></span>
+    </div>
+  </aside>
+</main>
+<script>
+"use strict";
+const SR = 44100;
+let LANG = "ko", STYLE = "Pixel", PRESET = "Score", seed = 1;
+const T = (ko, zh) => (LANG === "ko" ? ko : zh);
+
+// 사건 목록 — 이름은 Unity에 넣을 영어 이름
+const PRESETS = [
+  ["Click", "버튼 클릭", "按钮点击"], ["Hover", "버튼에 올림", "鼠标移到按钮"], ["Start", "게임 시작", "开始游戏"],
+  ["Score", "득점 · 모으기", "得分 · 收集"], ["Hit", "맞힘 · 부딪힘", "击中 · 碰撞"], ["Jump", "점프", "跳跃"],
+  ["Key", "열쇠 · 아이템", "钥匙 · 道具"], ["PowerUp", "강해짐", "变强"], ["Boom", "폭발", "爆炸"],
+  ["Win", "성공", "成功"], ["Lose", "실패", "失败"],
+];
+// 슬라이더: [키, 한국어, 中文, min, max, step, 기본]
+const SL = [
+  ["pitch", "높이 (×)", "音高（×）", 0.5, 2.0, 0.01, 1],
+  ["len", "길이 (×)", "长度（×）", 0.5, 2.0, 0.01, 1],
+  ["decay", "끝이 줄어드는 빠르기", "结尾衰减速度", 0.3, 3.0, 0.01, 1],
+  ["sweep", "올라가기 / 내려가기", "上扬 / 下降", -1, 1, 0.01, 0],
+  ["noise", "치익 소리 (노이즈)", "嘶嘶声（噪声）", 0, 1, 0.01, 0],
+  ["vib", "떨림 (비브라토)", "颤动（颤音）", 0, 1, 0.01, 0],
+  ["echo", "울림 (메아리)", "回声", 0, 1, 0.01, 0],
+  ["crush", "거칠기 (비트)", "粗糙度（位）", 0, 1, 0.01, 0],
+  ["vol", "크기", "音量", 0.1, 1, 0.01, 0.8],
+];
+let P = {};
+function resetP() { SL.forEach(s => (P[s[0]] = s[6])); if (STYLE === "Pixel") P.crush = 0.15; if (STYLE === "Soft") P.echo = 0.2; }
+
+// ---------- 합성 도구
+function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+const nf = (n) => 440 * Math.pow(2, (n - 69) / 12); // MIDI 번호 → 주파수
+function osc(type, ph, duty) {
+  const p = ph - Math.floor(ph);
+  if (type === "sq") return p < duty ? 1 : -1;
+  if (type === "tri") return 4 * Math.abs(p - 0.5) - 1;
+  if (type === "bell") return Math.sin(2 * Math.PI * ph) + 0.35 * Math.sin(4 * Math.PI * ph) + 0.12 * Math.sin(6.02 * Math.PI * ph);
+  return Math.sin(2 * Math.PI * ph);
+}
+// 음 하나: {t 시작, f0, f1 끝 주파수, d 길이, w 파형, duty, c 감쇠, a 크기, at 어택}
+function note(buf, o) {
+  const pitch = P.pitch, L = P.len;
+  const t0 = Math.floor(o.t * L * SR), n = Math.floor(o.d * L * SR);
+  const sw = Math.pow(2, P.sweep * 1.2);
+  const f0 = o.f0 * pitch, f1 = (o.f1 || o.f0) * pitch * sw;
+  const c = (o.c || 4) * P.decay, at = Math.max(1, Math.floor((o.at || 0.002) * SR));
+  let ph = 0;
+  for (let i = 0; i < n && t0 + i < buf.length; i++) {
+    const k = i / n;
+    let f = f0 * Math.pow(f1 / f0, k);
+    if (P.vib > 0) f *= 1 + 0.04 * P.vib * Math.sin(2 * Math.PI * 7 * i / SR);
+    ph += f / SR;
+    const e = (i < at ? i / at : 1) * Math.exp(-c * k);
+    buf[t0 + i] += (o.a || 1) * e * osc(o.w || "sine", ph, o.duty || 0.5);
+  }
+}
+function noiseL(buf, o) {
+  const L = P.len, t0 = Math.floor(o.t * L * SR), n = Math.floor(o.d * L * SR);
+  const a = Math.exp(-2 * Math.PI * (o.lp || 3000) / SR); let acc = 0;
+  for (let i = 0; i < n && t0 + i < buf.length; i++) {
+    acc = (1 - a) * (rnd() * 2 - 1) + a * acc;
+    const k = i / n, at = Math.max(1, Math.floor((o.at || 0.002) * SR));
+    buf[t0 + i] += (o.a || 1) * (i < at ? i / at : 1) * Math.exp(-(o.c || 6) * P.decay * k) * acc * 2;
+  }
+}
+const M = (s) => nf(s); // 짧게
+
+// ---------- 사건 × 스타일 레시피 (src/sfx13.py 의 수업용 팩과 같은 생각으로 만든 것)
+function recipe(name, st) {
+  const px = st === "Pixel", W = px ? "sq" : "sine", B = px ? "sq" : "bell", N = [];
+  const add = (o) => N.push(Object.assign({ w: W, duty: px ? 0.5 : 0.5 }, o));
+  const nz = [];
+  switch (name) {
+    case "Click": add({ t: 0, f0: px ? 1250 : 900, f1: px ? 1250 : 500, d: px ? 0.03 : 0.05, c: 6 }); break;
+    case "Hover": add({ t: 0, f0: px ? 880 : 1150, d: px ? 0.02 : 0.035, c: 5, a: 0.5, duty: 0.25, at: px ? 0.001 : 0.004 }); break;
+    case "Start": [76, 79, 84].forEach((m, i) => add({ t: i * 0.055, f0: M(m), d: 0.07, c: 3, duty: 0.25, w: px ? "sq" : "bell" }));
+      add({ t: 0.165, f0: M(88), d: px ? 0.22 : 0.6, c: px ? 4 : 3.5, duty: 0.25, w: px ? "sq" : "bell" }); break;
+    case "Score": if (px) { add({ t: 0, f0: M(83), d: 0.07, c: 0.5 }); add({ t: 0.07, f0: M(88), d: 0.32, c: 4 }); }
+      else { add({ t: 0, f0: 380, f1: 1400, d: 0.08, c: 5 }); add({ t: 0.04, f0: M(88), d: 0.35, c: 5, w: "bell", a: 0.45 }); } break;
+    case "Hit": add({ t: 0, f0: px ? 420 : 190, f1: px ? 90 : 55, d: px ? 0.16 : 0.18, c: 5, a: 0.9 });
+      nz.push({ t: 0, d: px ? 0.16 : 0.18, lp: px ? 6000 : 1200, c: px ? 9 : 10, a: px ? 0.6 : 0.35 }); break;
+    case "Jump": add({ t: 0, f0: px ? 260 : 240, f1: px ? 760 : 520, d: px ? 0.2 : 0.35, c: px ? 3 : 4, duty: 0.25 }); break;
+    case "Key": (px ? [91, 96, 100] : [88, 95, 92, 100]).forEach((m, i, arr) => add({ t: i * (px ? 0.06 : 0.05), f0: M(m), d: i === arr.length - 1 ? 0.3 : 0.08, c: i === arr.length - 1 ? 4 : 1, w: px ? "sq" : "bell", duty: 0.25, a: 0.6 })); break;
+    case "PowerUp": for (let i = 0; i < (px ? 12 : 8); i++) add({ t: i * (px ? 0.045 : 0.06), f0: 330 * Math.pow(4, i / (px ? 11 : 7)), d: px ? 0.05 : 0.4, c: px ? 1 : 5, w: px ? "sq" : "bell", a: 0.6 }); break;
+    case "Boom": nz.push({ t: 0, d: px ? 0.7 : 0.6, lp: px ? 1800 : 700, c: 4, a: 1.2, at: px ? 0.002 : 0.03 });
+      add({ t: 0, f0: px ? 120 : 90, f1: 40, d: 0.6, c: 5, w: "sine", a: 0.9 }); break;
+    case "Win": if (px) { [72, 76, 79, 84].forEach((m, i) => add({ t: i * 0.1, f0: M(m), d: 0.11, c: 1.2 }));
+        add({ t: 0.4, f0: M(84), d: 0.55, c: 2.5, a: 0.7 }); add({ t: 0.4, f0: M(88), d: 0.55, c: 2.5, a: 0.7, duty: 0.25 }); add({ t: 0.4, f0: M(60), d: 0.55, c: 2, w: "tri", a: 0.8 }); }
+      else { [72, 76, 79, 84, 88].forEach((m, i) => add({ t: i * 0.11, f0: M(m), d: 0.9, c: 4, w: "bell", a: 0.8 })); add({ t: 0.55, f0: M(91), d: 1.0, c: 3.5, w: "bell", a: 0.6 }); } break;
+    case "Lose": if (px) { add({ t: 0, f0: 560, f1: 140, d: 0.55, c: 1.5, at: 0.005 }); add({ t: 0.58, f0: M(48), d: 0.18, c: 2 }); add({ t: 0.78, f0: M(47), d: 0.4, c: 3 }); }
+      else { [67, 66, 65].forEach((m, i) => add({ t: i * 0.34, f0: M(m), f1: M(m) * 0.96, d: i === 2 ? 0.8 : 0.32, c: 2, w: "tri", at: 0.02, a: 0.9 })); } break;
+  }
+  return { notes: N, noise: nz };
+}
+
+function render() {
+  const r = recipe(PRESET, STYLE);
+  let end = 0;
+  r.notes.forEach(o => (end = Math.max(end, o.t + o.d))); r.noise.forEach(o => (end = Math.max(end, o.t + o.d)));
+  const dry = Math.ceil(end * P.len * SR), tail = Math.floor(P.echo * 0.6 * SR);
+  const buf = new Float32Array(dry + tail);
+  seed = 7;
+  r.notes.forEach(o => note(buf, o));
+  const nAmt = P.noise;
+  r.noise.forEach(o => noiseL(buf, o));
+  if (nAmt > 0) noiseL(buf, { t: 0, d: end, lp: STYLE === "Pixel" ? 7000 : 2500, c: 6, a: 0.5 * nAmt });
+  if (P.crush > 0) { // 비트 거칠기
+    const q = Math.pow(2, 10 - 7 * P.crush), hold = 1 + Math.floor(P.crush * 10);
+    for (let i = 0; i < buf.length; i += hold) { const v = Math.round(buf[i] * q) / q; for (let j = 0; j < hold && i + j < buf.length; j++) buf[i + j] = v; }
+  }
+  if (P.echo > 0) { // 메아리
+    const d = Math.floor(0.13 * SR), fb = 0.25 + 0.35 * P.echo;
+    for (let i = d; i < buf.length; i++) buf[i] += fb * 0.6 * buf[i - d];
+  }
+  let m = 0; for (let i = 0; i < buf.length; i++) m = Math.max(m, Math.abs(buf[i]));
+  const g = m > 0 ? (0.7 * P.vol) / m : 0;
+  const fadeN = Math.min(200, buf.length >> 2);
+  for (let i = 0; i < buf.length; i++) { buf[i] *= g; if (i < 30) buf[i] *= i / 30; if (i > buf.length - fadeN) buf[i] *= (buf.length - i) / fadeN; }
+  return buf;
+}
+
+let ctx = null, last = null;
+function play(buf) {
+  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const ab = ctx.createBuffer(1, buf.length, SR); ab.getChannelData(0).set(buf);
+  const s = ctx.createBufferSource(); s.buffer = ab; s.connect(ctx.destination); s.start();
+}
+function draw(buf) {
+  const c = document.getElementById("cv"), g = c.getContext("2d");
+  g.fillStyle = "#1E242B"; g.fillRect(0, 0, c.width, c.height);
+  g.strokeStyle = "#3A434D"; g.beginPath(); g.moveTo(0, c.height / 2); g.lineTo(c.width, c.height / 2); g.stroke();
+  g.strokeStyle = "#E07A2E"; g.beginPath();
+  const step = Math.max(1, Math.floor(buf.length / c.width));
+  for (let x = 0; x < c.width; x++) {
+    let mn = 1, mx = -1; for (let i = x * step; i < (x + 1) * step && i < buf.length; i++) { mn = Math.min(mn, buf[i]); mx = Math.max(mx, buf[i]); }
+    if (x * step >= buf.length) break;
+    g.moveTo(x, c.height / 2 - mx * c.height * 0.45); g.lineTo(x, c.height / 2 - mn * c.height * 0.45);
+  }
+  g.stroke();
+  g.fillStyle = "#C9CFD6"; g.font = "22px Consolas, monospace";
+  g.fillText((buf.length / SR).toFixed(2) + " s", 14, 30);
+}
+function wav(buf) {
+  const n = buf.length, b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, SR, true); v.setUint32(28, SR * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, buf[i])) * 32767, true);
+  return new Blob([b], { type: "audio/wav" });
+}
+function download(buf, name) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(wav(buf));
+  a.download = name.replace(/[^A-Za-z0-9_\-]/g, "_") + ".wav"; document.body.appendChild(a); a.click(); a.remove();
+}
+const hist = [];
+function addHist(buf) {
+  const name = document.getElementById("fname").value;
+  hist.unshift({ buf, name }); if (hist.length > 8) hist.pop();
+  const ol = document.getElementById("hist"); ol.innerHTML = "";
+  hist.forEach((h) => {
+    const li = document.createElement("li");
+    li.innerHTML = "<span></span>";
+    li.querySelector("span").textContent = h.name;
+    const p = document.createElement("button"); p.textContent = "▶"; p.onclick = () => play(h.buf);
+    const s = document.createElement("button"); s.textContent = "⬇"; s.onclick = () => download(h.buf, h.name);
+    li.append(p, s); ol.appendChild(li);
+  });
+}
+let counter = 1;
+function suggestName() { document.getElementById("fname").value = "SFX_" + STYLE + "_" + PRESET + "_" + String(counter).padStart(2, "0"); }
+function go(save) { last = render(); draw(last); play(last); if (save !== false) addHist(last); }
+
+// ---------- 화면
+function buildUI() {
+  const pr = document.getElementById("presets"); pr.innerHTML = "";
+  PRESETS.forEach(([k, ko, zh]) => {
+    const b = document.createElement("button"); b.textContent = T(ko, zh) + " · " + k; if (k === PRESET) b.className = "on";
+    b.onclick = () => { PRESET = k; counter = 1; resetP(); buildUI(); suggestName(); go(); }; pr.appendChild(b);
+  });
+  const sd = document.getElementById("sliders"); sd.innerHTML = "";
+  SL.forEach(([k, ko, zh, mn, mx, st]) => {
+    const d = document.createElement("div"); d.className = "sl";
+    d.innerHTML = '<label></label><input type="range"><span class="v"></span>';
+    d.querySelector("label").textContent = T(ko, zh);
+    const r = d.querySelector("input"); r.min = mn; r.max = mx; r.step = st; r.value = P[k];
+    const v = d.querySelector(".v"); v.textContent = (+P[k]).toFixed(2);
+    r.oninput = () => { P[k] = +r.value; v.textContent = (+r.value).toFixed(2); };
+    r.onchange = () => go(false);
+    sd.appendChild(d);
+  });
+  document.querySelectorAll("[data-ko]").forEach(el => (el.innerHTML = el.getAttribute(LANG === "ko" ? "data-ko" : "data-zh")));
+  document.getElementById("stP").className = STYLE === "Pixel" ? "on" : "";
+  document.getElementById("stS").className = STYLE === "Soft" ? "on" : "";
+  document.getElementById("lk").className = LANG === "ko" ? "on" : "";
+  document.getElementById("lz").className = LANG === "zh" ? "on" : "";
+  document.documentElement.lang = LANG === "ko" ? "ko" : "zh-CN";
+}
+document.getElementById("stP").onclick = () => { STYLE = "Pixel"; resetP(); buildUI(); suggestName(); go(); };
+document.getElementById("stS").onclick = () => { STYLE = "Soft"; resetP(); buildUI(); suggestName(); go(); };
+document.getElementById("lk").onclick = () => { LANG = "ko"; buildUI(); };
+document.getElementById("lz").onclick = () => { LANG = "zh"; buildUI(); };
+document.getElementById("bPlay").onclick = () => go(false);
+document.getElementById("bReset").onclick = () => { resetP(); buildUI(); go(false); };
+document.getElementById("bMut").onclick = () => {
+  const j = (k, a, mn, mx) => (P[k] = Math.max(mn, Math.min(mx, P[k] + (Math.random() * 2 - 1) * a)));
+  j("pitch", 0.12, 0.5, 2); j("len", 0.12, 0.5, 2); j("decay", 0.25, 0.3, 3); j("sweep", 0.15, -1, 1);
+  counter++; buildUI(); suggestName(); go();
+};
+document.getElementById("bSave").onclick = () => { if (!last) last = render(); download(last, document.getElementById("fname").value); counter++; suggestName(); };
+resetP(); buildUI(); suggestName(); last = render(); draw(last);
+</script>
+</body>
+</html>
