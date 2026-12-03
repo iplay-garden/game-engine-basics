@@ -44,9 +44,9 @@
 | 실습 | 하는 일 |
 |---|---|
 | 0 · 준비 | Play 씬 복제 → `Play_UI` (12주차 결과 보관) · 키트 가져오기: **Assets → Import Package → Custom Package…** → `Sound13` · `FX13` 폴더 확인 · 스크립트 넣기 |
-| 1 · 소리 | ① 사건표(사건 5~7개) ② Pixel / Soft 중 **한 스타일** ③ GameManager에 Audio Source(**Sfx Source**) · Win / Lose Clip · 규칙 부품의 **Clip** 칸 ④ 빈 오브젝트 `BGM` + **BgmDirector** (Volume 0.3) ⑤ 버튼 소리 · 크기 점검 |
+| 1 · 소리 | ① 사건표(사건 5~7개 · 6주차 부품은 Hit / Break / Die Clip 칸) ② Pixel / Soft 중 **한 스타일** ③ GameManager에 Audio Source(**Sfx Source**) · Win / Lose Clip · 규칙 부품의 **Clip** 칸 ④ 빈 오브젝트 `BGM` + **BgmDirector** (Volume 0.3 · 6주차 BGM 오브젝트가 있으면 거기에 붙이기) ⑤ 버튼 소리 · 크기 점검 |
 | 2 · 이펙트 | ① 키트 `FX_*` 를 규칙 부품의 **Effect** 칸에 ② 레시피 카드로 내 이펙트: **GameObject → Effects → Particle System** → Main · Emission(Burst) · Shape · Color / Size over Lifetime · **Stop Action: Destroy** ③ 프리팹으로 만들고 Rotation 확인 ④ (선택) FxSound · FloatUpFade · FxShake · HitStop |
-| 3 · 플레이테스트 | GameManager에 **PlaytestLog** · 짝과 바꿔 10분씩 + 다른 한 명과 10분 · 말하지 않기 · 보기 · 적기 · 기록지 다섯 칸 |
+| 3 · 플레이테스트 | GameManager에 **PlaytestLog** · 짝과 서로 바꿔 한 번씩(10분) + 다른 한 명과 한 번 더(10분) + 기록 맞춰 보기(5분) · 말하지 않기 · 보기 · 적기 · 기록지 다섯 칸 |
 | 4 · 고치기 | 기록지에서 가장 많이 나온 문제 하나 → 9주차 부품의 숫자 하나 → 다시 한 판 → 전 · 후 숫자 기록 |
 
 ## 스크립트 (모두 선택 · 붙이기만 하면 됨)
@@ -54,12 +54,12 @@
 | 부품 | 붙일 곳 | 하는 일 |
 |---|---|---|
 | BgmDirector | 빈 오브젝트 `BGM` | 타이틀 · 플레이 음악을 바꿔 틀고, 결과 화면에서는 소리를 줄임 (Audio Source 자동) — 9주차 GameManager 필요 |
-| FxSound | 이펙트 프리팹 (예: FX_Score) | 소리 2~3개 중 하나를 높낮이를 조금씩 바꿔 냄 — 쓰면 그 사건의 규칙 부품 **Clip 칸은 비우기** |
+| FxSound | 이펙트 프리팹 (예: FX_Score) | Clips 칸의 소리를 높낮이를 조금씩 바꿔 냄 (1개도 됨) — 쓰면 그 사건의 규칙 부품 **Clip 칸은 비우기** |
 | FloatUpFade | 이펙트 안의 글자 (3D Object → Text - TextMeshPro) | '+10' 이 톡 커지며 떠오르다 사라짐 |
 | FxShake | 이펙트 프리팹 (예: FX_Lose · FX_Hit) | 화면을 잠깐 흔듦 (카메라에 CameraShaker가 자동으로 붙음) |
 | CameraShaker | (직접 붙이지 않음) | FxShake가 쓰는 부품 — 스크립트 폴더에 함께 넣어 두기만 |
 | HitStop | 이펙트 프리팹 (예: FX_Hit) | 맞힌 순간 아주 잠깐(0.06초) 멈칫 — 9주차 GameManager 필요 |
-| PlaytestLog | GameManager 오브젝트 | 한 판이 끝날 때마다 결과 · 점수 · 걸린 시간을 화면 왼쪽 아래 상자와 `프로젝트폴더/Playtest/playtest_log.csv` 에 기록 (F1로 상자 숨기기) |
+| PlaytestLog | GameManager 오브젝트 | 한 판이 끝날 때마다 결과 · 점수 · 걸린 시간을 화면 왼쪽 아래 상자와 `프로젝트폴더/Playtest/playtest_log.csv` 에 기록 (F1로 상자 숨기기 · Tester 칸은 멈춘 상태에서 바꾸기) |
 
 - 9 · 10 · 11 · 12주차 스크립트는 그대로 씁니다. 다시 받지 않아도 됩니다.
 - 같은 이름의 스크립트가 두 개 있으면 에러가 납니다. 한국어판과 中文注释版 중 **하나만** 넣으세요.
@@ -67,7 +67,7 @@
 
 ## 이번 과제 (12/14 월 수업 전 · LMS 과제란)
 
-13주차 노트 페이지를 채워 **PDF**로 제출 — ① 소리 · 이펙트를 입힌 한 판 (이기는 판 · 지는 판 모두) ② 사건표 (출처와 라이선스 포함) ③ 이펙트 스크린샷 3장 ④ 플레이테스트 기록(테스터 2명 이상) + 고친 것 1~2개 (전 → 후 숫자) ⑤ AI 사용 기록 2줄 이상
+13주차 노트 페이지를 채워 **PDF**로 제출 — ① 소리 · 이펙트를 입힌 한 판 (이기는 판 · 지는 판 모두) ② 사건표 (출처와 라이선스 포함) ③ 스크린샷 3장 (득점 순간 · 성공 또는 실패 순간 · BGM Inspector) ④ 플레이테스트 기록(테스터 2명 이상) + 고친 것 1~2개 (전 → 후 숫자) ⑤ AI 사용 기록 2줄 이상
 
 ## 소리를 어디서 구하나
 
