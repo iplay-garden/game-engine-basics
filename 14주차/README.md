@@ -54,7 +54,7 @@
 
 | 부품 | 넣을 곳 | 하는 일 |
 |---|---|---|
-| QuitButton | GameManager 오브젝트 (아무 오브젝트나) | EXIT 버튼 → On Click () → **QuitButton.Quit** — 빌드에서는 게임 종료, 에디터에서는 Play 멈춤 (ESC 종료는 9주차 GameManager에 이미 있음) |
+| QuitButton | GameManager 오브젝트 (아무 오브젝트나) | EXIT 버튼 → On Click () → **QuitButton → Quit ()** — 빌드에서는 게임 종료, 에디터에서는 Play 멈춤 (ESC 종료는 9주차 GameManager에 이미 있음) |
 | DemoCheck | **Assets/Editor** 폴더 (오브젝트에 붙이지 않음) | 메뉴 **Tools → 시연 전 점검 (GE14)** — 스크립트 에러 · 씬 저장 · Scene List · GameManager 빈칸 · PlaytestLog · EventSystem · Audio Listener · Missing Script · Company Name을 **읽기만** 해서 알려 줌 |
 
 - 같은 이름의 스크립트가 두 개 있으면 에러가 납니다. 한국어판과 中文注释版 중 **하나만** 넣으세요.
