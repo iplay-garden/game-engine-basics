@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>리허설 타이머 · 彩排计时器 — 게임엔진기초 14주차</title>
+<style>
+  :root { --ink:#1E242B; --ink2:#3A434D; --mute:#5F6B78; --line:#D9DEE4; --card:#F3F5F7; --or:#E07A2E; --red:#D04444; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Malgun Gothic", "Microsoft YaHei", "Noto Sans KR", "Noto Sans SC", sans-serif; background: #fff; color: var(--ink); }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 18px; margin: 0; flex: 1; }
+  header small { color: var(--mute); font-weight: normal; margin-left: 8px; }
+  button { font: inherit; border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  button.primary { background: var(--or); border-color: var(--or); color: #fff; font-weight: bold; }
+  button:disabled { opacity: .4; cursor: default; }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px 24px 40px; }
+  #stage { border-radius: 16px; padding: 28px 32px; color: #fff; background: var(--ink2); transition: background .3s; }
+  #segName { font-size: 28px; font-weight: bold; opacity: .95; }
+  #segHint { font-size: 16px; opacity: .85; margin-top: 4px; min-height: 22px; }
+  #clock { font-size: 120px; font-weight: bold; line-height: 1.1; margin: 10px 0 6px; font-variant-numeric: tabular-nums; }
+  #clock.over { color: #FFE1E1; }
+  #totalRow { font-size: 18px; opacity: .9; }
+  .bar { display: flex; height: 18px; border-radius: 9px; overflow: hidden; margin: 18px 0 6px; background: var(--card); }
+  .bar div { height: 100%; position: relative; }
+  .bar div span { position: absolute; inset: 0; background: rgba(255,255,255,.55); transform-origin: left; transform: scaleX(0); }
+  .labels { display: flex; font-size: 13px; color: var(--mute); }
+  .labels div { text-align: center; overflow: hidden; white-space: nowrap; }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; margin: 18px 0; }
+  .controls button { font-size: 17px; padding: 10px 18px; }
+  table { border-collapse: collapse; width: 100%; margin-top: 8px; }
+  th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; font-size: 15px; }
+  th { background: var(--ink); color: #fff; }
+  td input { font: inherit; width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+  td input.num { width: 70px; }
+  .note { color: var(--mute); font-size: 14px; margin-top: 10px; line-height: 1.6; }
+  .sw { width: 14px; height: 14px; border-radius: 3px; display: inline-block; vertical-align: middle; }
+  label.chk { display: inline-flex; align-items: center; gap: 6px; color: var(--mute); font-size: 15px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 data-ko="리허설 타이머" data-zh="彩排计时器">리허설 타이머</h1>
+  <label class="chk"><input type="checkbox" id="beep" checked> <span data-ko="구간이 바뀔 때 소리" data-zh="区间切换时提示音">구간이 바뀔 때 소리</span></label>
+  <button id="lang">简体中文</button>
+</header>
+<main>
+  <div id="stage">
+    <div id="segName">—</div>
+    <div id="segHint"></div>
+    <div id="clock">0:00</div>
+    <div id="totalRow"></div>
+  </div>
+  <div class="bar" id="bar"></div>
+  <div class="labels" id="labels"></div>
+
+  <div class="controls">
+    <button class="primary" id="start" data-ko="시작" data-zh="开始">시작</button>
+    <button id="next" data-ko="다음 구간 →" data-zh="下一个区间 →">다음 구간 →</button>
+    <button id="reset" data-ko="처음으로" data-zh="重新开始">처음으로</button>
+    <button id="full" data-ko="전체 화면" data-zh="全屏">전체 화면</button>
+  </div>
+
+  <table>
+    <thead><tr><th style="width:40px"></th><th data-ko="구간" data-zh="区间">구간</th><th data-ko="할 일" data-zh="要做的">할 일</th><th style="width:110px" data-ko="분" data-zh="分钟">분</th><th style="width:110px" data-ko="실제" data-zh="实际">실제</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p class="note" data-ko="시간 칸은 바꿀 수 있습니다 (0.5 = 30초). 기본값은 기말 발표 10분 기준 — 소개 1:30 · 시연 3:00 · 과정 설명 3:30 · 질문 2:00. 구간 시간이 지나면 시계가 빨갛게 바뀌고 넘친 시간을 보여 줍니다. 인터넷 없이 이 파일만으로 동작하며, 아무것도 저장하거나 보내지 않습니다. 단축키: Space = 시작/일시 정지 · → = 다음 구간 · R = 처음으로 · F = 전체 화면"
+     data-zh="时间栏可以修改（0.5 = 30 秒）。默认值按期末发表 10 分钟 — 介绍 1:30 · 演示 3:00 · 过程说明 3:30 · 提问 2:00。区间时间到了，时钟会变红并显示超出的时间。不联网，只用这个文件就能运行，不保存也不发送任何东西。快捷键：Space = 开始/暂停 · → = 下一个区间 · R = 重新开始 · F = 全屏"></p>
+</main>
+<script>
+(function () {
+  var lang = "ko";
+  var SEG = [
+    { ko: "소개", zh: "介绍", hk: "1~3장 · 표지 · 한 문장 · 키 비주얼", hz: "第 1~3 页 · 封面 · 一句话 · 主视觉", min: 1.5, col: "#2F6FEB" },
+    { ko: "시연 (.exe)", zh: "演示（.exe）", hk: "한 판 · 보여 주며 짧게 말하기", hz: "玩一局 · 边展示边简短说明", min: 3, col: "#E07A2E" },
+    { ko: "과정 설명", zh: "过程说明", hk: "4~8장 · 주차별 · 에셋 · AI · 스크립트 · 고친 것 · 배운 것", hz: "第 4~8 页 · 每周 · 素材 · AI · 脚本 · 改的 · 学到的", min: 3.5, col: "#23905A" },
+    { ko: "질문", zh: "提问", hk: "짧게 답하기", hz: "简短回答", min: 2, col: "#8C96A1" }
+  ];
+  var idx = 0, running = false, segStart = 0, segAcc = 0, used = [0, 0, 0, 0], last = 0;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function fmt(sec, sign) {
+    var neg = sec < 0; sec = Math.abs(Math.round(sec));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return (neg && sign ? "+" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+  }
+  function segLen(i) { var v = parseFloat(SEG[i].min); return isNaN(v) || v < 0 ? 0 : v * 60; }
+  function elapsed() { return segAcc + (running ? (performance.now() - segStart) / 1000 : 0); }
+
+  function beep() {
+    if (!$("beep").checked) return;
+    try {
+      var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+      var ac = beep.ac || (beep.ac = new C());
+      var o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = 880; o.connect(g); g.connect(ac.destination);
+      g.gain.setValueAtTime(0.0001, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.25, ac.currentTime + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.35);
+      o.start(); o.stop(ac.currentTime + 0.4);
+    } catch (e) {}
+  }
+
+  function buildRows() {
+    var tb = $("rows"); tb.innerHTML = "";
+    SEG.forEach(function (sg, i) {
+      var tr = document.createElement("tr");
+      tr.innerHTML = '<td><span class="sw" style="background:' + sg.col + '"></span></td><td>' + (lang === "ko" ? sg.ko : sg.zh) + '</td><td>' + (lang === "ko" ? sg.hk : sg.hz) +
+        '</td><td><input class="num" type="number" min="0" step="0.5" value="' + sg.min + '" data-i="' + i + '"></td><td id="used' + i + '">' + fmt(used[i]) + '</td>';
+      tb.appendChild(tr);
+    });
+    tb.querySelectorAll("input").forEach(function (inp) {
+      inp.addEventListener("input", function () { SEG[+inp.dataset.i].min = inp.value; buildBar(); draw(); });
+    });
+  }
+  function buildBar() {
+    var total = 0; SEG.forEach(function (_, i) { total += segLen(i); });
+    var bar = $("bar"), lab = $("labels"); bar.innerHTML = ""; lab.innerHTML = "";
+    SEG.forEach(function (sg, i) {
+      var w = total > 0 ? (segLen(i) / total * 100) : 25;
+      var d = document.createElement("div"); d.style.width = w + "%"; d.style.background = sg.col; d.innerHTML = "<span id='fill" + i + "'></span>"; bar.appendChild(d);
+      var l = document.createElement("div"); l.style.width = w + "%"; l.textContent = (lang === "ko" ? sg.ko : sg.zh) + " " + fmt(segLen(i)); lab.appendChild(l);
+    });
+  }
+  function draw() {
+    var e = elapsed(), len = segLen(idx), left = len - e;
+    used[idx] = e;
+    $("stage").style.background = left < 0 ? "#D04444" : SEG[idx].col;
+    $("segName").textContent = (idx + 1) + " / " + SEG.length + " · " + (lang === "ko" ? SEG[idx].ko : SEG[idx].zh);
+    $("segHint").textContent = lang === "ko" ? SEG[idx].hk : SEG[idx].hz;
+    $("clock").textContent = left < 0 ? fmt(left, true) : fmt(left);
+    $("clock").className = left < 0 ? "over" : "";
+    var tot = 0, plan = 0; used.forEach(function (u) { tot += u; }); SEG.forEach(function (_, i) { plan += segLen(i); });
+    $("totalRow").textContent = (lang === "ko" ? "전체 " : "总计 ") + fmt(tot) + " / " + fmt(plan) + (tot > plan ? (lang === "ko" ? "  — 계획보다 길어요" : "  — 比计划长") : "");
+    SEG.forEach(function (_, i) {
+      var f = $("fill" + i); if (f) f.style.transform = "scaleX(" + Math.min(1, segLen(i) > 0 ? used[i] / segLen(i) : 0) + ")";
+      var u = $("used" + i); if (u) u.textContent = fmt(used[i]);
+    });
+    if (running && left <= 0 && last > 0) beep();
+    last = left;
+  }
+  function tick() { if (running) { draw(); requestAnimationFrame(tick); } }
+
+  function startPause() {
+    if (running) { segAcc = elapsed(); running = false; }
+    else { segStart = performance.now(); running = true; requestAnimationFrame(tick); }
+    $("start").textContent = running ? (lang === "ko" ? "일시 정지" : "暂停") : (lang === "ko" ? "계속" : "继续");
+    draw();
+  }
+  function next() {
+    if (idx >= SEG.length - 1) return;
+    used[idx] = elapsed(); idx++; segAcc = 0; segStart = performance.now(); last = segLen(idx); beep(); draw();
+  }
+  function reset() {
+    running = false; idx = 0; segAcc = 0; used = SEG.map(function () { return 0; }); last = 0;
+    $("start").textContent = lang === "ko" ? "시작" : "开始"; draw();
+  }
+  function setLang(l) {
+    lang = l; document.documentElement.lang = l === "ko" ? "ko" : "zh-CN";
+    document.querySelectorAll("[data-ko]").forEach(function (el) { el.textContent = el.getAttribute(l === "ko" ? "data-ko" : "data-zh"); });
+    $("lang").textContent = l === "ko" ? "简体中文" : "한국어";
+    $("start").textContent = running ? (l === "ko" ? "일시 정지" : "暂停") : (l === "ko" ? "시작" : "开始");
+    buildRows(); buildBar(); draw();
+  }
+  $("start").onclick = startPause; $("next").onclick = next; $("reset").onclick = reset;
+  $("lang").onclick = function () { setLang(lang === "ko" ? "zh" : "ko"); };
+  $("full").onclick = function () { if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); else document.exitFullscreen(); };
+  document.addEventListener("keydown", function (e) {
+    if (e.target.tagName === "INPUT") return;
+    if (e.code === "Space") { e.preventDefault(); startPause(); }
+    else if (e.code === "ArrowRight") next();
+    else if (e.key === "r" || e.key === "R") reset();
+    else if (e.key === "f" || e.key === "F") $("full").onclick();
+  });
+  setLang("ko");
+})();
+</script>
+</body>
+</html>
